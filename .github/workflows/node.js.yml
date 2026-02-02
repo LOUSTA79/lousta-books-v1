@@ -1,0 +1,30 @@
+export default {
+  async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
+    // Replace with your current tunnel URL or your new static domain
+    const TARGET_URL = "https://happened-tactics-raw-compaq.trycloudflare.com/api/health";
+
+    try {
+      const response = await fetch(TARGET_URL);
+      if (response.ok) {
+        console.log("✅ Lousta Local Node is healthy.");
+      } else {
+        throw new Error(`Empire Node returned status: ${response.status}`);
+      }
+    } catch (error) {
+      console.error("🚨 EMPIRE DOWN:", error.message);
+      
+      // TRIGGER ALERT: Call your notification API or send an email
+      await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: "sentry@yourdomain.com",
+          to: "lousta79@gmail.com",
+          subject: "🚨 ALERT: Lousta Empire Node Offline",
+          text: `Your Termux tunnel at ${TARGET_URL} is unreachable. Check your phone/internet.`
+        })
+      });
+    }
+  }
+};
+
